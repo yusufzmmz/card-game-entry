@@ -1,4 +1,5 @@
-// Duel engine: turns, energy, combat, suit counters, synergy, quests, rival AI.
+// Duel engine: turns, energy, combat, suit counters, synergy, quests, rival AI,
+// and the eclipse clock that eats the table unless beasts are kindled.
 import { CARDS, RIVALS, QUESTS, RELICS, DUSK_EVENTS, cardById, counterBonus } from './cards.js';
 
 let uid = 1;
@@ -18,7 +19,7 @@ function beast(card, owner) {
     aegis: !!card.aegis, drain: !!card.drain, frozen: false, justPlayed: true };
 }
 
-export function newDuel({ mode = 'duel', rivalIndex = 0, seed = 7, playerLife = 30 } = {}) {
+export function newDuel({ mode = 'duel', rivalIndex = 0, seed = 7, playerLife = 30, vow = 'embers' } = {}) {
   const rng = makeRng(seed);
   const rival = RIVALS[Math.min(rivalIndex, RIVALS.length - 1)];
   const deckIds = CARDS.map((c) => c.id);
@@ -29,6 +30,7 @@ export function newDuel({ mode = 'duel', rivalIndex = 0, seed = 7, playerLife = 
     questsDone: new Set(), spellsCast: 0, damageThisTurn: 0, winner: null, banner: '',
     relic: RELICS[rivalIndex % RELICS.length], combo: 0, attacksThisTurn: 0,
     fx: [], event: null, wave: rivalIndex + 1, freeSpell: rivalIndex % RELICS.length === 6,
+    vow, eclipse: 4, skyfire: 0, kindled: 0, skyfalls: 0, lanterns: [], heroThorns: 0,
   };
   if (mode === 'draft') {
     const suitIds = CARDS.filter((c) => c.suit === rival.suit).map((c) => c.id);
@@ -38,6 +40,9 @@ export function newDuel({ mode = 'duel', rivalIndex = 0, seed = 7, playerLife = 
   if (state.relic.name === 'Ember Charm') state.player.energy += 1;
   if (state.relic.name === 'Dusk Bell') drawCard(state, 'player');
   if (state.relic.name === 'Heart of Glass') { state.player.maxLife += 6; state.player.life += 6; }
+  if (vow === 'embers') state.skyfire = 2;
+  if (vow === 'tides') { state.eclipse = 5; drawCard(state, 'player'); }
+  if (vow === 'stone') { state.player.maxLife += 6; state.player.life += 6; state.heroThorns = 1; }
   if (mode === 'puzzle') setupPuzzle(state);
   say(state, `${rival.name}: “${rival.taunt}”`);
   return state;
@@ -67,7 +72,7 @@ export function drawCard(state, who) {
   if (!side.deck.length) side.deck = shuffled(CARDS.map((c) => c.id), state.rng);
   if (side.hand.length < 8) side.hand.push(side.deck.pop());
 }
-function completeQuest(state, id) {
+export function completeQuest(state, id) {
   if (state.questsDone.has(id)) return;
   state.questsDone.add(id);
   const q = QUESTS.find((x) => x.id === id);
@@ -80,14 +85,15 @@ function completeQuest(state, id) {
   if (id === 'full-board' || id === 'combo') drawCard(state, 'player');
   if (id === 'dusk') state.player.life = Math.min(state.player.maxLife, state.player.life + 3);
   if (id === 'venom') state.player.energy += 1;
+  if (id === 'kindle') state.skyfire = Math.min(6, state.skyfire + 1);
   if (state.relic && state.relic.name === 'Gilded Wick') state.player.life = Math.min(state.player.maxLife, state.player.life + 1);
   addFx(state, `QUEST ✓ ${q.name}`, 'quest');
 }
-function checkWin(state) {
+export function checkWin(state) {
   if (state.foe.life <= 0 && !state.winner) { state.winner = 'player'; completeQuest(state, 'champion'); }
   if (state.player.life <= 0 && !state.winner) state.winner = 'foe';
 }
-function hurtHero(state, who, amount, source) {
+export function hurtHero(state, who, amount, source) {
   state[who].life -= amount;
   if (who === 'foe' && source === 'player') {
     completeQuest(state, 'first-blood');
@@ -96,7 +102,7 @@ function hurtHero(state, who, amount, source) {
   }
   checkWin(state);
 }
-function hurtBeast(state, target, amount, source) {
+export function hurtBeast(state, target, amount, source) {
   if (target.aegis && amount > 0) { target.aegis = false; say(state, `${target.name}'s Aegis shatters — no damage!`); addFx(state, 'AEGIS BLOCK!', 'block'); return; }
   target.hp -= amount;
   if (target.hp > 0) return;
@@ -208,8 +214,9 @@ function foeAttack(state, attacker) {
   else {
     const killable = state.player.board.filter((b) => b.hp <= attacker.atk + counterBonus(attacker.suit, b.suit));
     target = killable.sort((a, b) => b.atk - a.atk)[0] || null;
-    if (!target && state.rng() < 0.35 && state.player.board.length) {
-      target = [...state.player.board].sort((a, b) => b.atk - a.atk)[0];
+    if (!target && state.player.board.length && state.rng() < 0.65) {
+      // Trade into the scariest beast it can survive or nearly kill.
+      target = [...state.player.board].sort((a, b) => (b.atk - b.hp * 0.3) - (a.atk - a.hp * 0.3))[0];
     }
   }
   attacker.ready = false;
@@ -254,6 +261,22 @@ function duskEvent(state) {
   if (ev.id === 'gust') [...state.player.board, ...state.foe.board].forEach((b) => { b.atk += 1; });
   if (ev.id === 'eclipse') [...state.player.board, ...state.foe.board].forEach((b) => { b.frozen = true; b.ready = false; });
 }
+export function tickEclipse(state) {
+  if (state.winner) return;
+  state.eclipse -= 1;
+  if (state.eclipse > 0) {
+    if (state.eclipse === 1) { state.banner = '🌑 ECLIPSE FALLS NEXT TURN — kindle a beast or lose the light!'; addFx(state, '🌑 ECLIPSE IN 1!', 'eclipse'); }
+    return;
+  }
+  // The dark arrives: every beast freezes and both heroes shiver.
+  state.banner = '🌑 THE ECLIPSE FALLS — all beasts freeze, both heroes take 3!';
+  addFx(state, '🌑 ECLIPSE FALLS!', 'eclipse');
+  say(state, 'The eclipse falls! All beasts freeze; both heroes take 3.');
+  [...state.player.board, ...state.foe.board].forEach((b) => { b.frozen = true; b.ready = false; });
+  state.player.life -= 3; state.foe.life -= 3;
+  state.eclipse = 4;
+  checkWin(state);
+}
 export function endTurn(state) {
   if (state.winner) return state;
   state.phase = 'foe';
@@ -271,6 +294,14 @@ export function endTurn(state) {
     if (state.winner) return state;
   }
   rivalPower(state);
+  if (state.eclipse <= 2 && state.foe.board.length >= 2 && !state.winner) {
+    const weak = [...state.foe.board].sort((a, b) => a.atk + a.hp - (b.atk + b.hp))[0];
+    state.foe.board = state.foe.board.filter((b) => b.uid !== weak.uid);
+    state.eclipse = Math.min(5, state.eclipse + 1);
+    if (state.foe.hand.length < 8) state.foe.hand.push('sky:' + weak.cardId.replace(/^sky:/, ''));
+    say(state, `${state.rival.name} kindles ${weak.name} to hold back the eclipse!`);
+    addFx(state, '🔥 RIVAL KINDLES!', 'kindle');
+  }
   state.foe.board.filter((b) => b.ready && !b.frozen).forEach((b) => { if (!state.winner) foeAttack(state, b); });
   if (state.winner) return state;
   state.turn += 1;
@@ -284,6 +315,7 @@ export function endTurn(state) {
   state.player.board.forEach((b) => { b.ready = !b.frozen; b.frozen = false; b.justPlayed = false; });
   state.foe.board.forEach((b) => { b.ready = !b.frozen; b.frozen = false; b.justPlayed = false; });
   duskEvent(state);
-  say(state, `Turn ${state.turn}: your lantern flares (${state.player.energy} energy).`);
+  tickEclipse(state);
+  say(state, `Turn ${state.turn}: your lantern flares (${state.player.energy} energy). Eclipse in ${state.eclipse}.`);
   return state;
 }

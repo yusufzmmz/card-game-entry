@@ -1,6 +1,8 @@
-// Lantern Duel v2 card pool: 48 named cards, 4 suits, 8 rivals, 12 quests,
-// 5 modes, 8 relics, 6 dusk events. Keywords: Swift, Guard, Thorns, Rekindle,
-// Venom, Aegis, Drain, Freeze, Rally, Roar, Bloom, Mend.
+// KINDLEFALL v3 card pool: 48 named cards + 36 Skyforms = 84 forms, 4 suits,
+// 8 rivals, 13 quests, 5 modes, 8 relics, 6 dusk events, 3 vows. The eclipse
+// eats the table in 4 turns: kindle your own beasts into sky-lanterns to hold
+// back the dark; 6 lanterns call Skyfall. Keywords: Swift, Guard, Thorns,
+// Rekindle, Venom, Aegis, Drain, Freeze, Rally, Roar, Bloom, Echo.
 // Suits counter in a wheel: Flame > Leaf > Stone > Wave > Flame (+2 damage).
 export const SUITS = {
   flame: { name: 'Flame', shape: '▲', color: '#ff7847', dark: '#8f2d12', beats: 'leaf' },
@@ -85,19 +87,36 @@ export const QUESTS = [
   { id:'full-board',  name:'Full Lanterns', goal:'Field 4 beasts at once',       reward:'Draw a card' },
   { id:'dusk',        name:'Dusk Survivor', goal:'Reach turn 6',                 reward:'Heal 3' },
   { id:'venom',       name:'Venom Kiss',    goal:'Destroy a beast with Venom',   reward:'+1 energy' },
+  { id:'kindle',      name:'Burn Bright',   goal:'Kindle 2 of your own beasts',  reward:'+1 Skyfire' },
 ];
 
 export const MODES = [
   { id:'duel',     name:'Duel',     blurb:'One rival, full deck, best lantern wins.' },
-  { id:'gauntlet', name:'Gauntlet', blurb:'Climb all 6 rivals, life carries over.' },
+  { id:'gauntlet', name:'Gauntlet', blurb:'Climb all 8 rivals, life carries over.' },
   { id:'puzzle',   name:'Puzzle',   blurb:'Find lethal this turn with a set hand.' },
   { id:'draft',    name:'Draft',    blurb:'A suit-drafted deck, synergy from turn 1.' },
   { id:'endless',  name:'Endless',  blurb:'Wave after wave of rivals, life carries.' },
 ];
 
 export const CARD_ART = { 'ember-fox':'🦊','cinder-imp':'👺','magma-turtle':'🐢','phoenix-pup':'🐦‍🔥','solar-dragon':'🐉','flare-burst':'💥','moss-sprite':'🧚','thorn-wolf':'🐺','elder-oak':'🌳','jade-serpent':'🐍','bloom-queen':'👑','wild-growth':'🌱','pebble-golem':'🪨','quartz-bat':'🦇','iron-boar':'🐗','crystal-giant':'💎','mountain-king':'⛰️','rockslide':'🪨','bubble-crab':'🦀','mist-heron':'🦩','tide-serpent':'🐉','coral-knight':'🪸','abyss-whale':'🐋','tidal-wave':'🌊' };
-export function cardArt(card) { return card.art || CARD_ART[card.id] || SUITS[card.suit].shape; }
-export function cardById(id) { return CARDS.find((c) => c.id === id); }
+export function cardArt(card) { return card.art || CARD_ART[card.baseId || card.id] || SUITS[card.suit].shape; }
+export function skyformOf(card) {
+  return { ...card, id: 'sky:' + card.id, baseId: card.id, name: 'Sky ' + card.name,
+    cost: card.cost, atk: card.atk + 2, hp: card.hp + 2, swift: true,
+    skyform: true, text: 'Skyform · Swift. ' + card.text };
+}
+export function cardById(id) {
+  if (typeof id === 'string' && id.startsWith('sky:')) {
+    const base = CARDS.find((c) => c.id === id.slice(4));
+    return base ? skyformOf(base) : undefined;
+  }
+  return CARDS.find((c) => c.id === id);
+}
+export const VOWS = [
+  { id:'embers', name:'Vow of Embers', text:'Start with 2 sky-lanterns lit', icon:'🔥' },
+  { id:'tides',  name:'Vow of Tides',  text:'Draw +1, eclipse starts 1 later', icon:'🌊' },
+  { id:'stone',  name:'Vow of Stone',  text:'+6 life, your hero has Thorns 1', icon:'🪨' },
+];
 export function counterBonus(attackerSuit, defenderSuit) {
   return SUITS[attackerSuit].beats === defenderSuit ? 2 : 0;
 }
