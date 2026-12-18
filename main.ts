@@ -1,3 +1,7 @@
+// Lantern Duel entrypoint: hands in the 24-card suit-counter battler in game/ (title screen,
+// duel table with both hands, 6 rivals, 8 quests, 3 modes, win and loss screens) plus its
+// four screenshots, and writes the dossier the judge reads. The game itself is plain static
+// files with no network request; this program only copies and summarises it.
 // A working best-game-01 entry (Node 22, standard library only): the game is this directory's
 // game/ folder, plain static files a desktop browser loads offline (game/index.html and its ES
 // modules, no library and no network request), and the program hands it in. It copies game/ and
