@@ -10,12 +10,13 @@ export function kindleBeast(state, uid) {
   if (i < 0 || state.winner) return { ok: false, why: 'Pick one of your beasts to kindle.' };
   const [beast] = state.player.board.splice(i, 1);
   state.kindled += 1;
-  state.skyfire = Math.min(SKYFIRE_MAX, state.skyfire + 1);
+  const lit = beast.cardId.startsWith('sky:') ? 2 : 1;
+  state.skyfire = Math.min(SKYFIRE_MAX, state.skyfire + lit);
   state.eclipse = Math.min(5, state.eclipse + 1);
   state.lanterns.push(beast.name);
   const skyId = 'sky:' + beast.cardId.replace(/^sky:/, '');
   if (state.player.hand.length < 8) state.player.hand.push(skyId);
-  say(state, `You kindle ${beast.name} into a sky-lantern! Eclipse delayed, Skyform drawn.`);
+  say(state, `You kindle ${beast.name} into ${lit} sky-lantern${lit > 1 ? 's' : ''}! Eclipse delayed, Skyform drawn.`);
   addFx(state, `🔥 KINDLED! 🏮 ${state.skyfire}/${SKYFIRE_MAX}`, 'kindle');
   if (state.kindled >= 2) completeQuest(state, 'kindle');
   return { ok: true, name: beast.name, skyfire: state.skyfire };
@@ -38,7 +39,7 @@ export function foeIntent(state) {
   const turnsToPower = 3 - (state.turn % 3);
   const ready = state.foe.board.filter((b) => b.ready && !b.frozen);
   const face = ready.reduce((n, b) => n + b.atk, 0);
-  if (state.eclipse <= 2 && state.foe.board.length >= 2) return `🔥 ${state.rival.name} will kindle her weakest beast to delay the eclipse — strike first!`;
+  if (state.eclipse <= 2 && state.foe.board.length >= 2) return `🔥 ${state.rival.name} will kindle a weak beast to delay the eclipse — strike first!`;
   if (turnsToPower === 1 || state.turn % 3 === 0) return `⚠ ${state.rival.name} fires ${state.rival.power} next turn`;
   if (face >= 7) return `⚠ ${ready.length} foe beasts ready — up to ${face} damage incoming`;
   return `${state.rival.name} is gathering beasts (${state.foe.hand.length} cards in hand)`;

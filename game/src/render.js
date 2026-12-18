@@ -91,7 +91,7 @@ export function tableHtml(state, ui) {
   return `<main class="screen table">
     <section class="felt">
       <div class="skyline"><span class="eclipsemoon small" style="--bite:${(5 - state.eclipse) * 18}%"></span>
-        <span class="eclipseclock">🌑 ECLIPSE IN ${state.eclipse}</span>
+        <span class="eclipseclock">🌑 ECLIPSE IN ${state.eclipse} · PHASE ${["I","II","III"][state.eclipsePhase-1]}</span>
         <span class="intent">${esc(foeIntent(state))}</span>
         <span class="turnbox">TURN ${state.turn} · ${state.mode.toUpperCase()}</span></div>
       <div class="row foe-row">
@@ -114,7 +114,7 @@ export function tableHtml(state, ui) {
     <aside class="rail">
       <div class="skybox"><b>🏮 SKY-LANTERNS ${state.skyfire}/${SKYFIRE_MAX}</b>
         <div class="lanternrow">${lanterns}</div>
-        <span>Kindle a beast: +1 lantern, eclipse +1, draw its Skyform</span></div>
+        <span>Kindle a beast: +1 lantern (Skyform +2), eclipse +1, draw its Skyform</span></div>
       <button class="kindle" data-action="kindle" ${attacker ? '' : 'disabled'}>🔥 KINDLE${attacker ? ' ' + esc(attacker.name).toUpperCase() : ' A BEAST'}</button>
       <button class="skyfall" data-action="skyfall" ${state.skyfire >= SKYFIRE_MAX ? '' : 'disabled'}>☄ SKYFALL ${state.skyfire}/${SKYFIRE_MAX}</button>
       <button class="endturn" data-action="end">END TURN ⏭</button>

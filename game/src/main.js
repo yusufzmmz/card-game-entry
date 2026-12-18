@@ -1,6 +1,7 @@
 // KINDLEFALL entry point: screens, clicks, keyboard, screenshot presets.
 import { newDuel, playCard, attack, endTurn, legalTargets, mulligan } from './engine.js';
 import { kindleBeast, unleashSkyfall } from './eclipse.js';
+import { spawnKindleEmbers, flashSkyfall, dimForEclipse } from './fx.js';
 import { titleHtml, tableHtml, endHtml } from './render.js';
 import { unlockAudio, sfx } from './audio.js';
 import { cardById } from './cards.js';
@@ -81,11 +82,13 @@ app.addEventListener('click', (event) => {
     ui.selectedUid = null;
     if (result.ok) { sfx.kindle(); afterAction(`🔥 ${result.name} burns into a sky-lantern (${result.skyfire}/6) — its Skyform joins your hand!`); }
     else afterAction(result.why);
+    if (result.ok) spawnKindleEmbers();
     if (state.questsDone.size > before) sfx.quest();
   } else if (action === 'skyfall') {
     const result = unleashSkyfall(state);
     if (result.ok) { sfx.skyfall(); afterAction('☄ SKYFALL! 4 damage to every foe beast, 2 to the rival!'); }
     else afterAction(result.why);
+    if (result.ok) flashSkyfall();
   } else if (action === 'mulligan') { mulligan(state); afterAction('Fresh hand dealt — good luck, Keeper!'); }
   else if (action === 'end') {
     ui.selectedUid = null;
@@ -113,7 +116,7 @@ document.addEventListener('keydown', (event) => {
 // Screenshot presets: ?shot=title|play|win|loss renders a rich real game state.
 function preset(shot) {
   if (shot === 'title') { screen = 'title'; render(); return; }
-  mode = 'duel'; rivalIndex = 3;
+  mode = 'duel'; rivalIndex = shot === 'play' ? 6 : 3;
   state = newDuel({ mode, rivalIndex, vow: 'embers', seed: 7 });
   // Play a few real turns through the engine so the table is genuinely mid-duel.
   for (let t = 0; t < 4 && !state.winner; t++) {
@@ -131,7 +134,7 @@ function preset(shot) {
     state.foe.hand = ['grove-guardian', 'ash-viper', 'mirror-jelly', 'briar-dryad']; state.foe.energy = 20; state.foe.board = [];
     for (let i = 0; i < 4; i++) playCard(state, 'foe', 0);
     state.player.board = [];
-    state.player.hand = ['ember-djinn', 'venom-moth', 'lantern-warden', 'solar-dragon', 'cinder-rain'];
+    state.player.hand = ['sky:ember-djinn', 'venom-moth', 'lantern-warden', 'solar-dragon', 'cinder-rain'];
     state.player.energy = 20; state.player.maxEnergy = 10;
     playCard(state, 'player', 0); playCard(state, 'player', 0); playCard(state, 'player', 0);
     state.foe.hand = ['solar-dragon','elder-oak','tidal-wave','quake'];
@@ -140,8 +143,8 @@ function preset(shot) {
     state.player.board.forEach((b) => { b.ready = true; });
     state.turn = 6; state.combo = 2; state.attacksThisTurn = 2;
     state.foe.life = 14; state.player.life = 22;
-    state.eclipse = 1; state.skyfire = 5; state.kindled = 3;
-    state.fx = [{ text: '🔥 KINDLED! 🏮 5/6', cls: 'kindle' }, { text: 'COUNTER +2 · -7 KILL!', cls: 'counter' }];
+    state.eclipse = 1; state.eclipsePhase = 2; state.skyfire = 6; state.kindled = 4;
+    state.fx = [{ text: '☄ SKYFALL READY! 🏮 6/6', cls: 'skyfall' }, { text: 'COUNTER +2 · -11 KILL!', cls: 'counter' }];
     state.questsDone = new Set(['first-blood','counter','synergy','guard-wall','big-hit','combo','venom','kindle']);
     ui.banner = '';
     const ready = state.player.board[0];

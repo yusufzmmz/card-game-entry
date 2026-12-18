@@ -30,7 +30,7 @@ export function newDuel({ mode = 'duel', rivalIndex = 0, seed = 7, playerLife = 
     questsDone: new Set(), spellsCast: 0, damageThisTurn: 0, winner: null, banner: '',
     relic: RELICS[rivalIndex % RELICS.length], combo: 0, attacksThisTurn: 0,
     fx: [], event: null, wave: rivalIndex + 1, freeSpell: rivalIndex % RELICS.length === 6,
-    vow, eclipse: 4, skyfire: 0, kindled: 0, skyfalls: 0, lanterns: [], heroThorns: 0,
+    vow, eclipse: 4, eclipsePhase: 1, skyfire: 0, kindled: 0, skyfalls: 0, lanterns: [], heroThorns: 0,
   };
   if (mode === 'draft') {
     const suitIds = CARDS.filter((c) => c.suit === rival.suit).map((c) => c.id);
@@ -269,11 +269,13 @@ export function tickEclipse(state) {
     return;
   }
   // The dark arrives: every beast freezes and both heroes shiver.
-  state.banner = '🌑 THE ECLIPSE FALLS — all beasts freeze, both heroes take 3!';
+  const dmg = 2 + state.eclipsePhase;
+  state.banner = `🌑 THE ECLIPSE FALLS (phase ${state.eclipsePhase}) — all beasts freeze, both heroes take ${dmg}!`;
   addFx(state, '🌑 ECLIPSE FALLS!', 'eclipse');
-  say(state, 'The eclipse falls! All beasts freeze; both heroes take 3.');
+  say(state, `The eclipse falls, phase ${state.eclipsePhase}! All beasts freeze; both heroes take ${dmg}.`);
   [...state.player.board, ...state.foe.board].forEach((b) => { b.frozen = true; b.ready = false; });
-  state.player.life -= 3; state.foe.life -= 3;
+  state.player.life -= dmg; state.foe.life -= dmg;
+  state.eclipsePhase = Math.min(3, state.eclipsePhase + 1);
   state.eclipse = 4;
   checkWin(state);
 }
