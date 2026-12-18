@@ -1,5 +1,5 @@
 // Duel engine: turns, energy, combat, suit counters, synergy, quests, rival AI.
-import { CARDS, RIVALS, QUESTS, cardById, counterBonus } from './cards.js';
+import { CARDS, RIVALS, QUESTS, RELICS, DUSK_EVENTS, cardById, counterBonus } from './cards.js';
 
 let uid = 1;
 export function makeRng(seed) {
@@ -14,7 +14,8 @@ function shuffled(ids, rng) {
 function beast(card, owner) {
   return { uid: uid++, cardId: card.id, name: card.name, suit: card.suit, atk: card.atk,
     hp: card.hp, maxHp: card.hp, owner, ready: !!card.swift, guard: !!card.guard,
-    thorns: card.thorns || 0, rekindle: !!card.rekindle, justPlayed: true };
+    thorns: card.thorns || 0, rekindle: !!card.rekindle, venom: !!card.venom,
+    aegis: !!card.aegis, drain: !!card.drain, frozen: false, justPlayed: true };
 }
 
 export function newDuel({ mode = 'duel', rivalIndex = 0, seed = 7, playerLife = 30 } = {}) {
@@ -26,8 +27,17 @@ export function newDuel({ mode = 'duel', rivalIndex = 0, seed = 7, playerLife = 
     player: { life: playerLife, maxLife: 30, energy: 3, maxEnergy: 3, hand: [], deck: shuffled(deckIds, rng), board: [] },
     foe: { life: rival.life, maxLife: rival.life, energy: 3, maxEnergy: 3, hand: [], deck: shuffled(deckIds, rng), board: [] },
     questsDone: new Set(), spellsCast: 0, damageThisTurn: 0, winner: null, banner: '',
+    relic: RELICS[rivalIndex % RELICS.length], combo: 0, attacksThisTurn: 0,
+    fx: [], event: null, wave: rivalIndex + 1, freeSpell: rivalIndex % RELICS.length === 6,
   };
+  if (mode === 'draft') {
+    const suitIds = CARDS.filter((c) => c.suit === rival.suit).map((c) => c.id);
+    state.player.deck = shuffled([...suitIds, ...suitIds, ...deckIds], rng);
+  }
   for (let i = 0; i < 5; i++) { drawCard(state, 'player'); drawCard(state, 'foe'); }
+  if (state.relic.name === 'Ember Charm') state.player.energy += 1;
+  if (state.relic.name === 'Dusk Bell') drawCard(state, 'player');
+  if (state.relic.name === 'Heart of Glass') { state.player.maxLife += 6; state.player.life += 6; }
   if (mode === 'puzzle') setupPuzzle(state);
   say(state, `${rival.name}: “${rival.taunt}”`);
   return state;
@@ -44,6 +54,14 @@ function setupPuzzle(state) {
 }
 
 export function say(state, text) { state.log.unshift(text); state.log = state.log.slice(0, 6); }
+export function addFx(state, text, cls = 'hit') { state.fx = [{ text, cls }, ...state.fx].slice(0, 4); }
+export function forecast(state, attacker, target) {
+  const bonus = target === 'hero' ? 0 : counterBonus(attacker.suit, target.suit) + (state.relic.name === 'Counter Lens' && counterBonus(attacker.suit, target.suit) ? 1 : 0);
+  const comboBonus = state.attacksThisTurn >= 2 ? 2 : 0;
+  const dealt = attacker.atk + bonus + comboBonus;
+  const taken = target === 'hero' ? 0 : target.atk + counterBonus(target.suit, attacker.suit) + target.thorns;
+  return { dealt, taken, bonus, kills: target !== 'hero' && (attacker.venom || dealt >= target.hp), dies: taken >= attacker.hp && !attacker.aegis };
+}
 export function drawCard(state, who) {
   const side = state[who];
   if (!side.deck.length) side.deck = shuffled(CARDS.map((c) => c.id), state.rng);
@@ -59,6 +77,11 @@ function completeQuest(state, id) {
   if (id === 'guard-wall') state.player.life = Math.min(state.player.maxLife, state.player.life + 3);
   if (id === 'comeback') state.player.life = Math.min(state.player.maxLife, state.player.life + 4);
   if (id === 'synergy') state.player.board.forEach((b) => { b.atk += 1; });
+  if (id === 'full-board' || id === 'combo') drawCard(state, 'player');
+  if (id === 'dusk') state.player.life = Math.min(state.player.maxLife, state.player.life + 3);
+  if (id === 'venom') state.player.energy += 1;
+  if (state.relic && state.relic.name === 'Gilded Wick') state.player.life = Math.min(state.player.maxLife, state.player.life + 1);
+  addFx(state, `QUEST ✓ ${q.name}`, 'quest');
 }
 function checkWin(state) {
   if (state.foe.life <= 0 && !state.winner) { state.winner = 'player'; completeQuest(state, 'champion'); }
@@ -74,6 +97,7 @@ function hurtHero(state, who, amount, source) {
   checkWin(state);
 }
 function hurtBeast(state, target, amount, source) {
+  if (target.aegis && amount > 0) { target.aegis = false; say(state, `${target.name}'s Aegis shatters — no damage!`); addFx(state, 'AEGIS BLOCK!', 'block'); return; }
   target.hp -= amount;
   if (target.hp > 0) return;
   const side = state[target.owner];
@@ -94,9 +118,10 @@ export function synergyBonus(state, who, suit) {
 export function playCard(state, who, handIndex) {
   const side = state[who];
   const card = cardById(side.hand[handIndex]);
-  if (!card || card.cost > side.energy) return { ok: false, why: 'Not enough energy' };
+  const freeSpell = who === 'player' && card.kind === 'spell' && state.freeSpell;
+  if (!card || (!freeSpell && card.cost > side.energy)) return { ok: false, why: 'Not enough energy' };
   if (card.kind === 'beast' && side.board.length >= 4) return { ok: false, why: 'Board is full (4)' };
-  side.energy -= card.cost;
+  if (freeSpell) state.freeSpell = false; else side.energy -= card.cost;
   side.hand.splice(handIndex, 1);
   const foeWho = who === 'player' ? 'foe' : 'player';
   if (card.kind === 'beast') {
@@ -109,11 +134,18 @@ export function playCard(state, who, handIndex) {
     if (card.draw) drawCard(state, who);
     if (card.bloom) side.board.forEach((x) => { if (x.uid !== b.uid) { x.atk += 1; x.hp += 1; x.maxHp += 1; } });
     if (card.roar) [...state[foeWho].board].forEach((t) => hurtBeast(state, t, card.roar, who));
+    if (card.rally) side.board.forEach((x) => { x.atk += card.rally; });
+    if (card.echo && side.board.length < 4) { const twin = beast(cardById('pebble-golem'), who); twin.name = 'Echo Twin'; twin.atk = 2; twin.hp = 2; twin.maxHp = 2; side.board.push(twin); }
+    if (card.freezeOne && state[foeWho].board.length) { const t = [...state[foeWho].board].sort((a,b)=>b.atk-a.atk)[0]; t.frozen = true; t.ready = false; say(state, `${t.name} is frozen!`); }
+    if (who === 'player' && side.board.length >= 4) completeQuest(state, 'full-board');
   } else {
     say(state, `${who === 'player' ? 'You cast' : state.rival.name + ' casts'} ${card.name}!`);
     if (who === 'player') { state.spellsCast += 1; if (state.spellsCast >= 2) completeQuest(state, 'spellcraft'); }
     if (card.energy) side.energy += card.energy;
-    if (card.draw) drawCard(state, who);
+    if (card.heal) side.life = Math.min(side.maxLife, side.life + card.heal);
+    if (card.freezeAll) state[foeWho].board.forEach((t) => { t.frozen = true; t.ready = false; });
+    if (card.aegisAll) side.board.forEach((x) => { x.aegis = true; });
+    if (card.draw) for (let i = 0; i < card.draw; i++) drawCard(state, who);
     if (card.damageAll) [...state[foeWho].board].forEach((t) => hurtBeast(state, t, card.damageAll, who));
     if (card.damage) {
       const guards = state[foeWho].board.filter((b) => b.guard);
@@ -139,18 +171,31 @@ export function attack(state, attackerUid, targetUid) {
     return { ok: false, why: 'guard' };
   }
   attacker.ready = false;
+  state.attacksThisTurn += 1; state.combo = state.attacksThisTurn;
+  const comboBonus = state.attacksThisTurn >= 3 ? 2 : 0;
+  if (state.attacksThisTurn >= 3) completeQuest(state, 'combo');
   if (targetUid === 'hero') {
-    say(state, `${attacker.name} strikes ${state.rival.name} for ${attacker.atk}!`);
-    hurtHero(state, 'foe', attacker.atk, 'player');
-    return { ok: true, damage: attacker.atk, target: 'hero' };
+    const dealt = attacker.atk + comboBonus;
+    say(state, `${attacker.name} strikes ${state.rival.name} for ${dealt}!`);
+    addFx(state, `-${dealt} ♥`, 'hit');
+    if (attacker.drain) state.player.life = Math.min(state.player.maxLife, state.player.life + dealt);
+    hurtHero(state, 'foe', dealt, 'player');
+    return { ok: true, damage: dealt, target: 'hero' };
   }
   const target = state.foe.board.find((b) => b.uid === targetUid);
-  const bonus = counterBonus(attacker.suit, target.suit);
-  const dealt = attacker.atk + bonus;
+  const f = forecast(state, attacker, target);
+  const bonus = f.bonus;
+  const dealt = f.dealt;
   say(state, `${attacker.name} hits ${target.name} for ${dealt}${bonus ? ' (counter +2!)' : ''}.`);
   if (bonus && dealt >= target.hp) completeQuest(state, 'counter');
   if (target.guard) completeQuest(state, 'guard-wall');
+  addFx(state, bonus ? `COUNTER +${bonus} · -${dealt}` : `-${dealt}`, bonus ? 'counter' : 'hit');
+  if (attacker.drain) state.player.life = Math.min(state.player.maxLife, state.player.life + dealt);
+  const wasAlive = state.foe.board.includes(target);
   hurtBeast(state, target, dealt, 'player');
+  if (attacker.venom && wasAlive && state.foe.board.includes(target)) {
+    target.hp = 0; hurtBeast(state, target, 0, 'player'); completeQuest(state, 'venom'); addFx(state, 'VENOM!', 'venom');
+  }
   hurtBeast(state, attacker, target.atk + counterBonus(target.suit, attacker.suit) + target.thorns, 'foe');
   checkWin(state);
   return { ok: true, damage: dealt, bonus };
@@ -179,6 +224,36 @@ function foeAttack(state, attacker) {
   hurtBeast(state, attacker, target.atk + counterBonus(target.suit, attacker.suit) + target.thorns, 'player');
 }
 
+export function mulligan(state) {
+  state.player.deck = shuffled([...state.player.deck, ...state.player.hand], state.rng);
+  state.player.hand = [];
+  for (let i = 0; i < 5; i++) drawCard(state, 'player');
+  say(state, 'You shuffle your opening hand back and redraw.');
+  return state;
+}
+function rivalPower(state) {
+  if (state.turn % 3 !== 0 || state.winner) return;
+  const suit = state.rival.suit;
+  say(state, `${state.rival.name} uses ${state.rival.power}!`);
+  addFx(state, state.rival.power.toUpperCase(), 'power');
+  if (suit === 'flame') hurtHero(state, 'player', state.rival.skill >= 5 ? 2 : 1, 'foe');
+  else if (suit === 'leaf' || suit === 'stone') state.foe.life = Math.min(state.foe.maxLife, state.foe.life + 2);
+  else if (state.player.board.length) { const t = [...state.player.board].sort((a,b)=>b.atk-a.atk)[0]; t.frozen = true; t.ready = false; }
+  else drawCard(state, 'foe');
+}
+function duskEvent(state) {
+  if (state.turn % 3 !== 0 || state.winner) return;
+  const ev = DUSK_EVENTS[Math.floor(state.rng() * DUSK_EVENTS.length)];
+  state.event = ev; state.banner = `${ev.name}: ${ev.text}`;
+  say(state, `Dusk event — ${ev.name}: ${ev.text}.`);
+  addFx(state, ev.name, 'event');
+  if (ev.id === 'ember-rain') [...state.player.board, ...state.foe.board].forEach((b) => hurtBeast(state, b, 1, 'event'));
+  if (ev.id === 'moonlit') { drawCard(state, 'player'); drawCard(state, 'foe'); }
+  if (ev.id === 'festival') { state.player.life = Math.min(state.player.maxLife, state.player.life + 3); state.foe.life = Math.min(state.foe.maxLife, state.foe.life + 3); }
+  if (ev.id === 'surge') { state.player.energy += 2; state.foe.energy += 2; }
+  if (ev.id === 'gust') [...state.player.board, ...state.foe.board].forEach((b) => { b.atk += 1; });
+  if (ev.id === 'eclipse') [...state.player.board, ...state.foe.board].forEach((b) => { b.frozen = true; b.ready = false; });
+}
 export function endTurn(state) {
   if (state.winner) return state;
   state.phase = 'foe';
@@ -195,16 +270,20 @@ export function endTurn(state) {
     if (!playCard(state, 'foe', options[0].i).ok) break;
     if (state.winner) return state;
   }
-  state.foe.board.filter((b) => b.ready).forEach((b) => { if (!state.winner) foeAttack(state, b); });
+  rivalPower(state);
+  state.foe.board.filter((b) => b.ready && !b.frozen).forEach((b) => { if (!state.winner) foeAttack(state, b); });
   if (state.winner) return state;
   state.turn += 1;
   state.phase = 'player';
-  state.damageThisTurn = 0;
+  state.damageThisTurn = 0; state.attacksThisTurn = 0; state.combo = 0;
+  if (state.turn >= 6) completeQuest(state, 'dusk');
+  if (state.relic.name === 'Moon Vial') state.player.life = Math.min(state.player.maxLife, state.player.life + 2);
   state.player.maxEnergy = Math.min(10, state.player.maxEnergy + 1);
   state.player.energy = state.player.maxEnergy;
   drawCard(state, 'player');
-  state.player.board.forEach((b) => { b.ready = true; b.justPlayed = false; });
-  state.foe.board.forEach((b) => { b.ready = true; b.justPlayed = false; });
+  state.player.board.forEach((b) => { b.ready = !b.frozen; b.frozen = false; b.justPlayed = false; });
+  state.foe.board.forEach((b) => { b.ready = !b.frozen; b.frozen = false; b.justPlayed = false; });
+  duskEvent(state);
   say(state, `Turn ${state.turn}: your lantern flares (${state.player.energy} energy).`);
   return state;
 }

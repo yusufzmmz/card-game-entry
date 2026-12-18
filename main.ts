@@ -1,4 +1,4 @@
-// Lantern Duel entrypoint: hands in the 24-card suit-counter battler in game/ (title screen,
+// Lantern Duel entrypoint: hands in the 48-card suit-counter battler v2 in game/ (title screen,
 // duel table with both hands, 6 rivals, 8 quests, 3 modes, win and loss screens) plus its
 // four screenshots, and writes the dossier the judge reads. The game itself is plain static
 // files with no network request; this program only copies and summarises it.

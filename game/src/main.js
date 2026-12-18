@@ -1,5 +1,5 @@
 // Lantern Duel entry point: screens, clicks, keyboard, screenshot presets.
-import { newDuel, playCard, attack, endTurn, legalTargets } from './engine.js';
+import { newDuel, playCard, attack, endTurn, legalTargets, mulligan } from './engine.js';
 import { titleHtml, tableHtml, endHtml } from './render.js';
 import { unlockAudio, sfx } from './audio.js';
 import { cardById } from './cards.js';
@@ -41,7 +41,7 @@ app.addEventListener('click', (event) => {
   else if (action === 'start') { sfx.play(); startDuel(); }
   else if (action === 'title') { screen = 'title'; render(); }
   else if (action === 'again') {
-    if (state.winner === 'player' && mode === 'gauntlet') rivalIndex = Math.min(5, rivalIndex + 1);
+    if (state.winner === 'player' && (mode === 'gauntlet' || mode === 'endless')) rivalIndex = mode === 'endless' ? (rivalIndex + 1) % 8 : Math.min(7, rivalIndex + 1);
     startDuel();
   } else if (action === 'play') {
     const before = state.questsDone.size;
@@ -67,7 +67,8 @@ app.addEventListener('click', (event) => {
       afterAction(result.bonus ? `COUNTER! +2 damage — ${result.damage} total!` : `Hit for ${result.damage}!`);
     } else afterAction('A Guard beast blocks the way!');
     if (state.questsDone.size > before) sfx.quest();
-  } else if (action === 'end') {
+  } else if (action === 'mulligan') { mulligan(state); afterAction('Fresh hand dealt — good luck, Keeper!'); }
+  else if (action === 'end') {
     ui.selectedUid = null;
     endTurn(state);
     afterAction(state.winner ? '' : `Turn ${state.turn} — ${state.player.energy} energy. Strike!`);
@@ -101,20 +102,27 @@ function preset(shot) {
     if (!state.winner) endTurn(state);
   }
   if (shot === 'play') {
-    // Top up both boards through real plays so the cover shows a full clash.
-    state.foe.hand = ['magma-turtle', 'thorn-wolf']; state.foe.energy = 10;
-    playCard(state, 'foe', 0); playCard(state, 'foe', 0); state.foe.hand = ['bubble-crab','mist-heron','coral-knight','tidal-wave'];
-    state.player.hand = ['solar-dragon', 'flare-burst', 'jade-serpent', 'elder-oak'];
-    state.player.energy = 7; state.player.maxEnergy = 7;
-    playCard(state, 'player', 2);
+    state.foe.hand = ['grove-guardian', 'ash-viper', 'mirror-jelly', 'briar-dryad']; state.foe.energy = 20; state.foe.board = [];
+    for (let i = 0; i < 4; i++) playCard(state, 'foe', 0);
+    state.player.board = [];
+    state.player.hand = ['ember-djinn', 'venom-moth', 'lantern-warden', 'solar-dragon', 'cinder-rain'];
+    state.player.energy = 20; state.player.maxEnergy = 10;
+    playCard(state, 'player', 0); playCard(state, 'player', 0); playCard(state, 'player', 0);
+    state.foe.hand = ['solar-dragon','elder-oak','tidal-wave','quake'];
+    state.player.hand = ['solar-dragon', 'cinder-rain', 'leviathan', 'deep-freeze', 'second-dawn'];
+    state.player.energy = 7;
     state.player.board.forEach((b) => { b.ready = true; });
-    ui.banner = 'COUNTER! ▲ Flame beats ● Leaf — +2 damage!';
-    const ready = state.player.board.find((b) => b.ready);
+    state.turn = 6; state.combo = 2; state.attacksThisTurn = 2;
+    state.foe.life = 14; state.player.life = 22;
+    state.fx = [{ text: 'COUNTER +2 · -7', cls: 'counter' }, { text: 'VENOM!', cls: 'venom' }, { text: 'QUEST ✓ Triple Tempo', cls: 'quest' }];
+    state.questsDone = new Set(['first-blood','counter','synergy','guard-wall','big-hit','combo','venom']);
+    ui.banner = 'COUNTER! ▲ Flame beats ● Leaf — forecast: -7 KILL!';
+    const ready = state.player.board[0];
     ui.selectedUid = ready ? ready.uid : null;
     screen = 'table';
   } else if (shot === 'win') {
     state.foe.life = 0; state.winner = 'player'; state.player.life = 17;
-    state.questsDone = new Set(['first-blood', 'counter', 'synergy', 'big-hit', 'spellcraft', 'champion']);
+    state.questsDone = new Set(['first-blood','counter','synergy','big-hit','spellcraft','champion','combo','venom','full-board','dusk']);
     screen = 'end';
   } else if (shot === 'loss') {
     state.player.life = 0; state.winner = 'foe';
