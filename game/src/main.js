@@ -1,6 +1,8 @@
 // KINDLEFALL entry point: screens, clicks, keyboard, screenshot presets.
 import { newDuel, playCard, attack, endTurn, legalTargets, mulligan } from './engine.js';
 import { kindleBeast, unleashSkyfall } from './eclipse.js';
+import { fuseBeasts } from './fusion.js';
+import { RIVALS } from './cards.js';
 import { spawnKindleEmbers, flashSkyfall, dimForEclipse } from './fx.js';
 import { titleHtml, tableHtml, endHtml } from './render.js';
 import { unlockAudio, sfx } from './audio.js';
@@ -45,7 +47,7 @@ app.addEventListener('click', (event) => {
   else if (action === 'start') { sfx.play(); startDuel(); }
   else if (action === 'title') { screen = 'title'; render(); }
   else if (action === 'again') {
-    if (state.winner === 'player' && (mode === 'gauntlet' || mode === 'endless')) rivalIndex = mode === 'endless' ? (rivalIndex + 1) % 8 : Math.min(7, rivalIndex + 1);
+    if (state.winner === 'player' && (mode === 'gauntlet' || mode === 'endless')) rivalIndex = mode === 'endless' ? (rivalIndex + 1) % RIVALS.length : Math.min(RIVALS.length - 1, rivalIndex + 1);
     startDuel();
   } else if (action === 'play') {
     const before = state.questsDone.size;
@@ -84,6 +86,14 @@ app.addEventListener('click', (event) => {
     else afterAction(result.why);
     if (result.ok) spawnKindleEmbers();
     if (state.questsDone.size > before) sfx.quest();
+  } else if (action === 'fuse') {
+    if (ui.selectedUid == null) { afterAction('Pick one of your beasts first, then FUSE it with a same-suit partner.'); return; }
+    const before = state.questsDone.size;
+    const result = fuseBeasts(state, ui.selectedUid);
+    ui.selectedUid = null;
+    if (result.ok) { sfx.kindle(); afterAction(`✦ FUSION! ${result.name} ${result.atk}/${result.hp} enters ready!`); }
+    else afterAction(result.why);
+    if (state.questsDone.size > before) sfx.quest();
   } else if (action === 'skyfall') {
     const result = unleashSkyfall(state);
     if (result.ok) { sfx.skyfall(); afterAction('☄ SKYFALL! 4 damage to every foe beast, 2 to the rival!'); }
@@ -103,6 +113,10 @@ document.addEventListener('keydown', (event) => {
   else if (screen === 'table' && (event.key === 'k' || event.key === 'K') && ui.selectedUid != null) {
     const r = kindleBeast(state, ui.selectedUid); ui.selectedUid = null;
     if (r.ok) sfx.kindle(); afterAction(r.ok ? `🔥 Kindled! Lanterns ${r.skyfire}/6` : r.why);
+  }
+  else if (screen === 'table' && (event.key === 'f' || event.key === 'F') && ui.selectedUid != null) {
+    const r = fuseBeasts(state, ui.selectedUid); ui.selectedUid = null;
+    if (r.ok) sfx.kindle(); afterAction(r.ok ? `✦ FUSION! ${r.name} ${r.atk}/${r.hp}` : r.why);
   }
   else if (screen === 'table' && (event.key === 's' || event.key === 'S')) {
     const r = unleashSkyfall(state); if (r.ok) sfx.skyfall(); afterAction(r.ok ? '☄ SKYFALL!' : r.why);
@@ -144,8 +158,9 @@ function preset(shot) {
     state.turn = 6; state.combo = 2; state.attacksThisTurn = 2;
     state.foe.life = 14; state.player.life = 22;
     state.eclipse = 1; state.eclipsePhase = 2; state.skyfire = 6; state.kindled = 4;
-    state.fx = [{ text: '☄ SKYFALL READY! 🏮 6/6', cls: 'skyfall' }, { text: 'COUNTER +2 · -11 KILL!', cls: 'counter' }];
-    state.questsDone = new Set(['first-blood','counter','synergy','guard-wall','big-hit','combo','venom','kindle']);
+    state.constellations = { flame: 1, leaf: 1, stone: 0, wave: 1 }; state.fusions = 1;
+    state.fx = [{ text: '☄ SKYFALL READY! 🏮 6/6', cls: 'skyfall' }, { text: '✦ FUSION READY · COUNTER -11 KILL!', cls: 'fusion' }];
+    state.questsDone = new Set(['first-blood','counter','synergy','guard-wall','big-hit','combo','venom','kindle','fusion','constellation']);
     ui.banner = '';
     const ready = state.player.board[0];
     ui.selectedUid = ready ? ready.uid : null;

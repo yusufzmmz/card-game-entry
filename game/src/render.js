@@ -1,6 +1,7 @@
 // Rendering: title with vows, eclipse table (both hands, boards, sky-lantern
 // rail, foe intent), win and loss screens. Big suit-coded cards, one banner.
-import { SUITS, QUESTS, MODES, RIVALS, KEYWORDS, VOWS, cardById, cardArt } from './cards.js';
+import { SUITS, QUESTS, MODES, RIVALS, KEYWORDS, VOWS, CONSTELLATIONS, cardById, cardArt } from './cards.js';
+import { canFuse } from './fusion.js';
 import { forecast } from './engine.js';
 import { foeIntent, SKYFIRE_MAX } from './eclipse.js';
 
@@ -14,14 +15,14 @@ export function cardHtml(card, opts = {}) {
   return `<button class="card ${card.skyform ? 'skyform' : ''} ${opts.cls || ''}" style="--suit:${suit.color};--dark:${suit.dark}"
     data-action="${opts.action || ''}" data-index="${opts.index ?? ''}" ${opts.disabled ? 'disabled' : ''}>
     <span class="cost">${card.cost}</span><span class="suitshape">${suit.shape}</span>
-    <span class="artwindow"><span class="art">${cardArt(card)}</span>${card.skyform ? '<span class="skyband">☄ SKYFORM</span>' : ''}</span>
+    <span class="artwindow"><span class="art">${cardArt(card)}</span>${card.skyform ? '<span class="skyband">☄ SKYFORM</span>' : card.fusion ? '<span class="skyband">✦ FUSION</span>' : ''}</span>
     <span class="cname">${esc(card.name)}</span>
     <span class="ctext">${esc(card.text)}</span>${stats}</button>`;
 }
 
 function beastHtml(b, opts = {}) {
   const suit = SUITS[b.suit];
-  const tags = [b.guard && 'GUARD', b.thorns && 'THORNS', b.venom && 'VENOM', b.aegis && 'AEGIS',
+  const tags = [b.fusion && '✦ FUSION', b.guard && 'GUARD', b.thorns && 'THORNS', b.venom && 'VENOM', b.aegis && 'AEGIS',
     b.drain && 'DRAIN', b.frozen && '❄ FROZEN'].filter(Boolean)
     .map((t) => `<span class="tag">${t}</span>`).join('');
   return `<button class="beast ${b.ready && b.owner === 'player' ? 'ready' : ''} ${opts.selected ? 'selected' : ''} ${opts.targetable ? 'targetable' : ''}"
@@ -55,13 +56,13 @@ export function titleHtml(selectedMode, rivalIndex, selectedVow) {
     <div class="moonrow"><span class="eclipsemoon"></span></div>
     <h1>KINDLEFALL</h1>
     <p class="tagline">🌑 The eclipse eats the table in 4 turns — burn your own beasts into sky-lanterns to hold back the dark!</p>
-    <p class="scaleline">84 forms (48 cards + 36 Skyforms) · 8 rivals · 13 quests · 5 modes · 3 vows · 8 relics</p>
+    <p class="scaleline">120 forms (60 cards + 48 Skyforms + 12 Fusions) · 10 rivals · 16 quests · 6 modes · 4 vows · 12 relics</p>
     <div class="fanrow">${fan}</div>
     <div class="modes">${modes}</div>
     <div class="vows">${vows}</div>
     <div class="rivals">${rivals}</div>
     <button class="big" data-action="start">🔥 KINDLE THE FIRST BEAST</button>
-    <p class="howto">Click a card to play it · click your beast, then a foe (forecast shows the trade) · or KINDLE it: it returns as a Skyform, delays the eclipse, lights a lantern · 6 lanterns = ☄ SKYFALL · suits counter ▲ Flame &gt; ● Leaf &gt; ■ Stone &gt; ◆ Wave &gt; ▲ (+2)</p>
+    <p class="howto">Click a card to play it · click your beast, then a foe (forecast shows the trade) · or KINDLE it into a Skyform + constellation star · FUSE two same-suit beasts into a Fusion form · 6 lanterns = ☄ SKYFALL · suits counter ▲ Flame &gt; ● Leaf &gt; ■ Stone &gt; ◆ Wave &gt; ▲ (+2)</p>
     <p class="keywords">${KEYWORDS.join(' · ')}</p>
   </main>`;
 }
@@ -105,7 +106,7 @@ export function tableHtml(state, ui) {
       <div class="board my-board">${myBoard}</div>
       <div class="row my-row">
         ${heroHtml('You, Lantern Keeper', state.player.life, state.player.maxLife, state.player.energy, state.player.maxEnergy, 'flame')}
-        <div class="quests"><b>QUESTS ${state.questsDone.size}/13</b><span class="qdots">${questDots}</span>
+        <div class="quests"><b>QUESTS ${state.questsDone.size}/16</b><span class="qdots">${questDots}</span>
           <span class="nextq">${nextQuest ? `Next: ${esc(nextQuest.name)} — ${esc(nextQuest.goal)} → ${esc(nextQuest.reward)}` : 'All quests done!'}</span></div>
         ${state.turn === 1 ? '<button class="mulligan" data-action="mulligan">↻ MULLIGAN</button>' : ''}
       </div>
@@ -115,6 +116,8 @@ export function tableHtml(state, ui) {
       <div class="skybox"><b>🏮 SKY-LANTERNS ${state.skyfire}/${SKYFIRE_MAX}</b>
         <div class="lanternrow">${lanterns}</div>
         <span>Kindle a beast: +1 lantern (Skyform +2), eclipse +1, draw its Skyform</span></div>
+      <div class="starchart"><b>✦ CONSTELLATIONS</b>${Object.entries(CONSTELLATIONS).map(([suit,c]) => `<span style="--suit:${SUITS[suit].color}">${SUITS[suit].shape} ${c.name} ${'★'.repeat((state.constellations||{})[suit]||0)}${'☆'.repeat(Math.max(0,2-((state.constellations||{})[suit]||0)))}</span>`).join('')}</div>
+      <button class="fuse" data-action="fuse" ${attacker && canFuse(state, attacker.uid) ? '' : 'disabled'}>✦ FUSE${attacker ? ' ' + esc(attacker.name).toUpperCase() : ' TWO BEASTS'}</button>
       <button class="kindle" data-action="kindle" ${attacker ? '' : 'disabled'}>🔥 KINDLE${attacker ? ' ' + esc(attacker.name).toUpperCase() : ' A BEAST'}</button>
       <button class="skyfall" data-action="skyfall" ${state.skyfire >= SKYFIRE_MAX ? '' : 'disabled'}>☄ SKYFALL ${state.skyfire}/${SKYFIRE_MAX}</button>
       <button class="endturn" data-action="end">END TURN ⏭</button>
@@ -122,7 +125,7 @@ export function tableHtml(state, ui) {
       <div class="power">RIVAL POWER · ${esc(state.rival.power || '')}<span>fires every 3rd turn — counter it!</span></div>
       <div class="wheel">▲&gt;●&gt;■&gt;◆&gt;▲<span>suit counter = +2 damage</span></div>
       <h2>DUEL LOG</h2><div class="log">${state.log.slice(0, 4).map((l) => `<div>${esc(l)}</div>`).join('')}</div>
-      <div class="keys">Keys: 1–8 play · K kindle · S skyfall · E end turn</div>
+      <div class="keys">Keys: 1–8 play · F fuse · K kindle · S skyfall · E end turn</div>
     </aside>
   </main>`;
 }
@@ -134,12 +137,12 @@ export function endHtml(state, won) {
     <div class="lanterns">${won ? '🏮 ☄ 🏆 ☄ 🏮' : '🌑 🏮 🌑'}</div>
     <h1>${won ? 'SKYFALL VICTORY!' : 'THE DARK WINS'}</h1>
     <p class="tagline">${won
-      ? `Your ${state.kindled} kindled lanterns outshine ${esc(state.rival.name)} — ♥ ${state.player.life} left, ${state.skyfalls} Skyfall${state.skyfalls === 1 ? '' : 's'}, ${state.questsDone.size}/13 quests in ${state.turn} turns!`
+      ? `Your ${state.kindled} kindled lanterns outshine ${esc(state.rival.name)} — ♥ ${state.player.life} left, ${state.skyfalls} Skyfall${state.skyfalls === 1 ? '' : 's'}, ${state.questsDone.size}/16 quests in ${state.turn} turns!`
       : `${esc(state.rival.name)} dims your last lantern on turn ${state.turn}. Kindle earlier, Keeper — shuffle up!`}</p>
     <div class="fanrow">${fan}</div>
     <div class="scoreboard">
       <span>YOU ♥ ${Math.max(0, state.player.life)}</span><span>🔥 KINDLED ${state.kindled}</span>
-      <span>☄ SKYFALLS ${state.skyfalls}</span><span>QUESTS ${state.questsDone.size}/13</span>
+      <span>☄ SKYFALLS ${state.skyfalls}</span><span>QUESTS ${state.questsDone.size}/16</span>
       <span>${esc(state.rival.name)} ♥ ${Math.max(0, state.foe.life)}</span>
     </div>
     <button class="big" data-action="again">${won ? '▶ NEXT RIVAL' : '↻ REMATCH'}</button>

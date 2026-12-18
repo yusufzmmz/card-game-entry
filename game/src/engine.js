@@ -13,7 +13,7 @@ function shuffled(ids, rng) {
   return a;
 }
 function beast(card, owner) {
-  return { uid: uid++, cardId: card.id, name: card.name, suit: card.suit, atk: card.atk,
+  return { uid: uid++, cardId: card.id, name: card.name, suit: card.suit, cost: card.cost, atk: card.atk,
     hp: card.hp, maxHp: card.hp, owner, ready: !!card.swift, guard: !!card.guard,
     thorns: card.thorns || 0, rekindle: !!card.rekindle, venom: !!card.venom,
     aegis: !!card.aegis, drain: !!card.drain, frozen: false, justPlayed: true };
@@ -31,6 +31,7 @@ export function newDuel({ mode = 'duel', rivalIndex = 0, seed = 7, playerLife = 
     relic: RELICS[rivalIndex % RELICS.length], combo: 0, attacksThisTurn: 0,
     fx: [], event: null, wave: rivalIndex + 1, freeSpell: rivalIndex % RELICS.length === 6,
     vow, eclipse: 4, eclipsePhase: 1, skyfire: 0, kindled: 0, skyfalls: 0, lanterns: [], heroThorns: 0,
+    constellations: { flame: 0, leaf: 0, stone: 0, wave: 0 }, fusions: 0,
   };
   if (mode === 'draft') {
     const suitIds = CARDS.filter((c) => c.suit === rival.suit).map((c) => c.id);
@@ -43,6 +44,9 @@ export function newDuel({ mode = 'duel', rivalIndex = 0, seed = 7, playerLife = 
   if (vow === 'embers') state.skyfire = 2;
   if (vow === 'tides') { state.eclipse = 5; drawCard(state, 'player'); }
   if (vow === 'stone') { state.player.maxLife += 6; state.player.life += 6; state.heroThorns = 1; }
+  if (vow === 'stars') state.constellations = { flame: 1, leaf: 1, stone: 1, wave: 1 };
+  if (state.relic.name === 'Eclipse Hourglass') state.eclipse += 1;
+  if (mode === 'starfall') { state.skyfire = Math.max(state.skyfire, 3); state.eclipse = 3; state.banner = 'STARFALL: 3 lanterns lit, eclipse in 3 — race the dark!'; }
   if (mode === 'puzzle') setupPuzzle(state);
   say(state, `${rival.name}: “${rival.taunt}”`);
   return state;
@@ -86,6 +90,8 @@ export function completeQuest(state, id) {
   if (id === 'dusk') state.player.life = Math.min(state.player.maxLife, state.player.life + 3);
   if (id === 'venom') state.player.energy += 1;
   if (id === 'kindle') state.skyfire = Math.min(6, state.skyfire + 1);
+  if (id === 'fusion') drawCard(state, 'player');
+  if (id === 'skyfall') state.player.life = Math.min(state.player.maxLife, state.player.life + 4);
   if (state.relic && state.relic.name === 'Gilded Wick') state.player.life = Math.min(state.player.maxLife, state.player.life + 1);
   addFx(state, `QUEST ✓ ${q.name}`, 'quest');
 }
@@ -260,6 +266,9 @@ function duskEvent(state) {
   if (ev.id === 'surge') { state.player.energy += 2; state.foe.energy += 2; }
   if (ev.id === 'gust') [...state.player.board, ...state.foe.board].forEach((b) => { b.atk += 1; });
   if (ev.id === 'eclipse') [...state.player.board, ...state.foe.board].forEach((b) => { b.frozen = true; b.ready = false; });
+  if (ev.id === 'star-shower') { drawCard(state,'player'); drawCard(state,'player'); drawCard(state,'foe'); drawCard(state,'foe'); }
+  if (ev.id === 'fusion-flare') [...state.player.board, ...state.foe.board].forEach((b) => { b.aegis = true; });
+  if (ev.id === 'lantern-fair') state.skyfire = Math.min(6, state.skyfire + 1);
 }
 export function tickEclipse(state) {
   if (state.winner) return;

@@ -1,5 +1,5 @@
-// KINDLEFALL v3 card pool: 48 named cards + 36 Skyforms = 84 forms, 4 suits,
-// 8 rivals, 13 quests, 5 modes, 8 relics, 6 dusk events, 3 vows. The eclipse
+// KINDLEFALL v4 card pool: 60 named cards + 48 Skyforms + 12 Fusions = 120 forms,
+// 4 suits, 10 rivals, 16 quests, 6 modes, 12 relics, 9 dusk events, 4 vows. The eclipse
 // eats the table in 4 turns: kindle your own beasts into sky-lanterns to hold
 // back the dark; 6 lanterns call Skyfall. Keywords: Swift, Guard, Thorns,
 // Rekindle, Venom, Aegis, Drain, Freeze, Rally, Roar, Bloom, Echo.
@@ -61,6 +61,19 @@ export const CARDS = [
   { id:'leviathan',    name:'Leviathan',    suit:'wave',  cost:7, atk:8, hp:9, kind:'beast', text:'Roar: 3 damage to all foes.', roar:3, art:'🐋' },
   { id:'deep-freeze',  name:'Deep Freeze',  suit:'wave',  cost:3, atk:0, hp:0, kind:'spell', text:'Freeze all foes, draw a card.', freezeAll:true, draw:1, art:'🧊' },
   { id:'undertow',     name:'Undertow',     suit:'wave',  cost:2, atk:0, hp:0, kind:'spell', text:'Deal 2 damage, heal 2.', damage:2, heal:2, art:'🌊' },
+
+  { id:'comet-lynx', name:'Comet Lynx', suit:'flame', cost:3, atk:4, hp:3, kind:'beast', text:'Swift + Drain: a burning comet.', swift:true, drain:true, art:'🐆' },
+  { id:'sunforge-ram', name:'Sunforge Ram', suit:'flame', cost:5, atk:6, hp:6, kind:'beast', text:'Aegis + Rally: the forge bell rings.', aegis:true, rally:1, art:'🐏' },
+  { id:'ashen-oracle', name:'Ashen Oracle', suit:'flame', cost:4, atk:3, hp:5, kind:'beast', text:'Draw a card when played.', draw:1, art:'🦉' },
+  { id:'moonmoth-queen', name:'Moonmoth Queen', suit:'leaf', cost:5, atk:4, hp:7, kind:'beast', text:'Bloom: your beasts get +1/+1.', bloom:true, art:'🦋' },
+  { id:'briar-stag', name:'Briar Stag', suit:'leaf', cost:4, atk:5, hp:5, kind:'beast', text:'Thorns 2 + Swift.', thorns:2, swift:true, art:'🦌' },
+  { id:'pollen-pixie', name:'Pollen Pixie', suit:'leaf', cost:2, atk:2, hp:3, kind:'beast', text:'Mend: heal your hero 3.', heal:3, art:'🧚' },
+  { id:'basalt-bear', name:'Basalt Bear', suit:'stone', cost:5, atk:5, hp:8, kind:'beast', text:'Guard + Thorns: a walking cliff.', guard:true, thorns:1, art:'🐻' },
+  { id:'geode-tortoise', name:'Geode Tortoise', suit:'stone', cost:4, atk:2, hp:9, kind:'beast', text:'Aegis + Guard: crystal shell.', aegis:true, guard:true, art:'🐢' },
+  { id:'quarry-imp', name:'Quarry Imp', suit:'stone', cost:2, atk:3, hp:3, kind:'beast', text:'Echo: summons a 2/2 Echo Twin.', echo:true, art:'👺' },
+  { id:'starwhale-calf', name:'Starwhale Calf', suit:'wave', cost:4, atk:4, hp:6, kind:'beast', text:'Mend 3, draw a card.', heal:3, draw:1, art:'🐳' },
+  { id:'tempest-ray', name:'Tempest Ray', suit:'wave', cost:5, atk:6, hp:5, kind:'beast', text:'Swift + Venom: storm sting.', swift:true, venom:true, art:'🪽' },
+  { id:'pearl-dragon', name:'Pearl Dragon', suit:'wave', cost:7, atk:7, hp:9, kind:'beast', text:'Roar: 2 damage to all foes.', roar:2, art:'🐲' },
 ];
 
 export const RIVALS = [
@@ -72,6 +85,8 @@ export const RIVALS = [
   { name:'The Lantern King',suit:'stone', life:36, skill:4, taunt:'Bring me a brighter light.', power:'Stone Skin: heal 2' },
   { name:'Nox the Eclipse', suit:'wave',  life:38, skill:5, taunt:'I duel in the dark between lanterns.', power:'Eclipse: freeze a beast' },
   { name:'Auntie Ember',    suit:'flame', life:34, skill:5, taunt:'Tea first. Then we burn.', power:'Ember Tea: burn 2' },
+  { name:'Vesper the Cartographer', suit:'leaf', life:36, skill:5, taunt:'Every lantern is a road home.', power:'Grove Gift: heal 2' },
+  { name:'The Umbral Cartel', suit:'wave', life:42, skill:6, taunt:'We bought the dark. Rent is due.', power:'Eclipse: freeze a beast' },
 ];
 
 export const QUESTS = [
@@ -88,15 +103,40 @@ export const QUESTS = [
   { id:'dusk',        name:'Dusk Survivor', goal:'Reach turn 6',                 reward:'Heal 3' },
   { id:'venom',       name:'Venom Kiss',    goal:'Destroy a beast with Venom',   reward:'+1 energy' },
   { id:'kindle',      name:'Burn Bright',   goal:'Kindle 2 of your own beasts',  reward:'+1 Skyfire' },
+  { id:'fusion',      name:'Two Become One', goal:'Fuse two same-suit beasts', reward:'Draw a card' },
+  { id:'constellation', name:'Star Cartographer', goal:'Complete a constellation', reward:'+1 lantern' },
+  { id:'skyfall',     name:'Call the Sky Down', goal:'Unleash Skyfall', reward:'Heal 4' },
 ];
 
 export const MODES = [
   { id:'duel',     name:'Duel',     blurb:'One rival, full deck, best lantern wins.' },
-  { id:'gauntlet', name:'Gauntlet', blurb:'Climb all 8 rivals, life carries over.' },
+  { id:'gauntlet', name:'Gauntlet', blurb:'Climb all 10 rivals, life carries over.' },
   { id:'puzzle',   name:'Puzzle',   blurb:'Find lethal this turn with a set hand.' },
   { id:'draft',    name:'Draft',    blurb:'A suit-drafted deck, synergy from turn 1.' },
   { id:'endless',  name:'Endless',  blurb:'Wave after wave of rivals, life carries.' },
+  { id:'starfall', name:'Starfall', blurb:'Start at 3 lanterns, eclipse in 3 — race the dark.' },
 ];
+
+export const FUSIONS = [
+  { id:'fusion:solar-phoenix', name:'Solar Phoenix', suit:'flame', cost:7, atk:9, hp:8, kind:'beast', text:'Fusion · Swift + Rekindle.', swift:true, rekindle:true, art:'🐦‍🔥', fusion:true },
+  { id:'fusion:forge-djinn', name:'Forge Djinn', suit:'flame', cost:8, atk:8, hp:9, kind:'beast', text:'Fusion · Drain + Rally.', drain:true, rally:1, art:'🧞', fusion:true },
+  { id:'fusion:comet-herald', name:'Comet Herald', suit:'flame', cost:6, atk:7, hp:6, kind:'beast', text:'Fusion · Swift + Roar 2.', swift:true, roar:2, art:'☄️', fusion:true },
+  { id:'fusion:worldtree-stag', name:'Worldtree Stag', suit:'leaf', cost:8, atk:7, hp:11, kind:'beast', text:'Fusion · Guard + Bloom.', guard:true, bloom:true, art:'🦌', fusion:true },
+  { id:'fusion:venom-moonmoth', name:'Venom Moonmoth', suit:'leaf', cost:6, atk:6, hp:6, kind:'beast', text:'Fusion · Venom + Swift.', venom:true, swift:true, art:'🦋', fusion:true },
+  { id:'fusion:briar-queen', name:'Briar Queen', suit:'leaf', cost:7, atk:6, hp:9, kind:'beast', text:'Fusion · Thorns 2 + Drain.', thorns:2, drain:true, art:'👑', fusion:true },
+  { id:'fusion:mountain-colossus', name:'Mountain Colossus', suit:'stone', cost:9, atk:9, hp:12, kind:'beast', text:'Fusion · Guard + Aegis.', guard:true, aegis:true, art:'🗿', fusion:true },
+  { id:'fusion:crystal-rhino', name:'Crystal Rhino', suit:'stone', cost:7, atk:8, hp:8, kind:'beast', text:'Fusion · Aegis + Thorns.', aegis:true, thorns:1, art:'🦏', fusion:true },
+  { id:'fusion:echo-titan', name:'Echo Titan', suit:'stone', cost:8, atk:7, hp:10, kind:'beast', text:'Fusion · Echo + Guard.', echo:true, guard:true, art:'🪨', fusion:true },
+  { id:'fusion:abyss-leviathan', name:'Abyss Leviathan', suit:'wave', cost:9, atk:10, hp:11, kind:'beast', text:'Fusion · Roar 3 + Drain.', roar:3, drain:true, art:'🐋', fusion:true },
+  { id:'fusion:tempest-siren', name:'Tempest Siren', suit:'wave', cost:7, atk:7, hp:7, kind:'beast', text:'Fusion · Freeze + Swift.', freezeOne:true, swift:true, art:'🧜', fusion:true },
+  { id:'fusion:pearl-whale', name:'Pearl Starwhale', suit:'wave', cost:8, atk:7, hp:12, kind:'beast', text:'Fusion · Mend 4 + Aegis.', heal:4, aegis:true, art:'🐳', fusion:true },
+];
+export const CONSTELLATIONS = {
+  flame: { name:'Phoenix Crown', reward:'+2 energy' },
+  leaf: { name:'Worldtree', reward:'Heal 5' },
+  stone: { name:'Bastion', reward:'All beasts gain Aegis' },
+  wave: { name:'Tide Serpent', reward:'Draw 2 cards' },
+};
 
 export const CARD_ART = { 'ember-fox':'🦊','cinder-imp':'👺','magma-turtle':'🐢','phoenix-pup':'🐦‍🔥','solar-dragon':'🐉','flare-burst':'💥','moss-sprite':'🧚','thorn-wolf':'🐺','elder-oak':'🌳','jade-serpent':'🐍','bloom-queen':'👑','wild-growth':'🌱','pebble-golem':'🪨','quartz-bat':'🦇','iron-boar':'🐗','crystal-giant':'💎','mountain-king':'⛰️','rockslide':'🪨','bubble-crab':'🦀','mist-heron':'🦩','tide-serpent':'🐉','coral-knight':'🪸','abyss-whale':'🐋','tidal-wave':'🌊' };
 export function cardArt(card) { return card.art || CARD_ART[card.baseId || card.id] || SUITS[card.suit].shape; }
@@ -107,15 +147,16 @@ export function skyformOf(card) {
 }
 export function cardById(id) {
   if (typeof id === 'string' && id.startsWith('sky:')) {
-    const base = CARDS.find((c) => c.id === id.slice(4));
+    const base = CARDS.find((c) => c.id === id.slice(4)) || FUSIONS.find((c) => c.id === id.slice(4));
     return base ? skyformOf(base) : undefined;
   }
-  return CARDS.find((c) => c.id === id);
+  return CARDS.find((c) => c.id === id) || FUSIONS.find((c) => c.id === id);
 }
 export const VOWS = [
   { id:'embers', name:'Vow of Embers', text:'Start with 2 sky-lanterns lit', icon:'🔥' },
   { id:'tides',  name:'Vow of Tides',  text:'Draw +1, eclipse starts 1 later', icon:'🌊' },
   { id:'stone',  name:'Vow of Stone',  text:'+6 life, your hero has Thorns 1', icon:'🪨' },
+  { id:'stars',  name:'Vow of Stars',  text:'One star lit in every constellation', icon:'✦' },
 ];
 export function counterBonus(attackerSuit, defenderSuit) {
   return SUITS[attackerSuit].beats === defenderSuit ? 2 : 0;
@@ -130,6 +171,10 @@ export const RELICS = [
   { name:'Gilded Wick', text:'Quests also heal 1' },
   { name:'Storm Lantern', text:'First spell each duel is free' },
   { name:'Heart of Glass', text:'+6 max life' },
+  { name:'Fusion Prism', text:'Fusions enter ready with +1/+1' },
+  { name:'Star Compass', text:'Constellations need 1 less star' },
+  { name:'Eclipse Hourglass', text:'Eclipse starts 1 turn later' },
+  { name:'Lantern Vault', text:'Skyfall also draws 2 cards' },
 ];
 export const DUSK_EVENTS = [
   { id:'ember-rain', name:'EMBER RAIN', text:'1 damage to every beast' },
@@ -138,5 +183,8 @@ export const DUSK_EVENTS = [
   { id:'surge', name:'LANTERN SURGE', text:'Both heroes gain 2 energy' },
   { id:'gust', name:'DUSK GUST', text:'Every beast gets +1 attack' },
   { id:'eclipse', name:'ECLIPSE', text:'All beasts freeze for a turn' },
+  { id:'star-shower', name:'STAR SHOWER', text:'Both heroes draw 2 cards' },
+  { id:'fusion-flare', name:'FUSION FLARE', text:'Every beast gains Aegis' },
+  { id:'lantern-fair', name:'LANTERN FAIR', text:'Light 1 sky-lantern' },
 ];
-export const KEYWORDS = ['Swift','Guard','Thorns','Rekindle','Venom','Aegis','Drain','Freeze','Rally','Roar','Bloom','Echo'];
+export const KEYWORDS = ['Swift','Guard','Thorns','Rekindle','Venom','Aegis','Drain','Freeze','Rally','Roar','Bloom','Echo','Fuse','Constellation'];

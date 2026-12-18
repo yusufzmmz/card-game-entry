@@ -1,4 +1,4 @@
-/* KINDLEFALL v3: eclipse sky over a river table, stained-glass suit cards,
+/* KINDLEFALL v4: eclipse sky over a river table, stained-glass suit cards,
    sky-lantern rail. Everything sized to read at thumbnail scale. */
 * { box-sizing: border-box; margin: 0; font-family: "Trebuchet MS", Verdana, sans-serif; }
 html, body { height: 100%; overflow: hidden; }
@@ -117,7 +117,8 @@ h1 { font-size: 76px; letter-spacing: 6px; text-align: center; color: #ffd166; l
 .fxrow { display: flex; gap: 8px; justify-content: center; min-height: 32px; padding-top: 3px; }
 .fx { font-weight: bold; font-size: 18px; padding: 2px 14px; border-radius: 999px; background: #c9184a;
   box-shadow: 0 0 16px #ff174488; animation: rise .35s ease-out; }
-.fx.counter, .fx.kindle { background: #ff9f1c; color: #4a2400; } .fx.quest { background: #2e7d32; }
+.fx.counter, .fx.fuse { background: linear-gradient(#b388ff, #5e35b1); color: #fff; box-shadow: 0 5px 0 #311b92, 0 0 20px #b388ff88; }
+.kindle { background: #ff9f1c; color: #4a2400; } .fx.quest { background: #2e7d32; }
 .fx.block { background: #1565c0; } .fx.venom { background: #1b5e20; }
 .fx.event, .fx.power { background: #574b90; } .fx.eclipse { background: #150b30; border: 2px solid #ffd166; }
 .fx.skyfall { background: linear-gradient(#ffd166, #ff7847); color: #4a2400; }
@@ -144,7 +145,8 @@ h1 { font-size: 76px; letter-spacing: 6px; text-align: center; color: #ffd166; l
 .lanternrow { display: flex; justify-content: space-between; }
 .lantern { font-size: 23px; filter: grayscale(1) brightness(.45); }
 .lantern.lit { filter: none; text-shadow: 0 0 14px #ffd166; animation: bob 1s infinite alternate; }
-.kindle, .skyfall, .endturn { font-size: 17.5px; font-weight: bold; padding: 12px 8px; border: 0; border-radius: 14px; }
+.fuse, .kindle, .skyfall, .endturn { font-size: 17.5px; font-weight: bold; padding: 12px 8px; border: 0; border-radius: 14px; }
+.fuse { background: linear-gradient(#b388ff, #5e35b1); color: #fff; box-shadow: 0 5px 0 #311b92, 0 0 20px #b388ff88; }
 .kindle { background: linear-gradient(#ff7847, #c9184a); color: #fff; box-shadow: 0 5px 0 #5c0a1e, 0 0 20px #ff784766; }
 .skyfall { background: linear-gradient(#ffe9a8, #ff9f1c); color: #4a2400; box-shadow: 0 5px 0 #8f2d12; }
 .endturn { background: linear-gradient(#7ed957, #2e7d32); color: #fff; box-shadow: 0 5px 0 #1b4d20; }
@@ -179,3 +181,14 @@ body.shot * { animation: none !important; transition: none !important; }
 @keyframes eclipsedim { 0%, 100% { filter: brightness(1); } 40% { filter: brightness(.45) saturate(.5); } }
 .felt.eclipsedim { animation: eclipsedim 1.3s ease-in-out; }
 .skyfall:not(:disabled) { animation: bob .6s infinite alternate; box-shadow: 0 5px 0 #8f2d12, 0 0 26px #ffd166; }
+
+.starchart { background:#241845; border:2px solid #b388ff; border-radius:12px; padding:6px 10px; display:flex; flex-direction:column; gap:1px; font-size:12.5px; font-weight:bold; }
+.starchart b { color:#ffd166; letter-spacing:1px; } .starchart span { color:var(--suit); }
+.fx.fusion, .fx.constellation { background:linear-gradient(#b388ff,#5e35b1); color:#fff; }
+.beast .tag:first-child { background:#5e35b1; }
+.mode { max-width:196px; } .vow { max-width:232px; }
+
+.rail { gap:6px; padding:9px; } .fuse,.kindle,.skyfall,.endturn { padding:8px 6px; font-size:16px; }
+.skybox { padding:6px 8px; } .lantern { font-size:20px; } .starchart { font-size:11.5px; padding:5px 8px; }
+.title h1 { font-size:66px; } .title .fan .card { width:132px; height:180px; }
+.title .mode,.title .vow { padding:5px 10px; } .title .big { padding:9px 34px; font-size:25px; }

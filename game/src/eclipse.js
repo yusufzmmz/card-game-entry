@@ -1,7 +1,8 @@
 // Eclipse pressure: kindle your own beasts into sky-lanterns to hold back the
 // dark. A kindled beast returns to your hand as its stronger Skyform, delays
 // the eclipse by 1, and lights 1 of 6 lanterns. Six lanterns call Skyfall.
-import { say, addFx, hurtBeast, hurtHero, completeQuest, checkWin } from './engine.js';
+import { say, addFx, hurtBeast, hurtHero, completeQuest, checkWin, drawCard } from './engine.js';
+import { lightConstellationStar } from './fusion.js';
 
 export const SKYFIRE_MAX = 6;
 
@@ -19,6 +20,7 @@ export function kindleBeast(state, uid) {
   say(state, `You kindle ${beast.name} into ${lit} sky-lantern${lit > 1 ? 's' : ''}! Eclipse delayed, Skyform drawn.`);
   addFx(state, `🔥 KINDLED! 🏮 ${state.skyfire}/${SKYFIRE_MAX}`, 'kindle');
   if (state.kindled >= 2) completeQuest(state, 'kindle');
+  lightConstellationStar(state, beast.suit);
   return { ok: true, name: beast.name, skyfire: state.skyfire };
 }
 
@@ -30,6 +32,8 @@ export function unleashSkyfall(state) {
   [...state.foe.board].forEach((b) => hurtBeast(state, b, 4, 'player'));
   hurtHero(state, 'foe', 2, 'player');
   state.player.life = Math.min(state.player.maxLife, state.player.life + 2);
+  completeQuest(state, 'skyfall');
+  if (state.relic && state.relic.name === 'Lantern Vault') { drawCard(state,'player'); drawCard(state,'player'); }
   checkWin(state);
   return { ok: true };
 }
